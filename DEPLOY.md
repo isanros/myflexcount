@@ -27,7 +27,7 @@ git remote add origin https://github.com/<USUARIO>/<REPO>.git
 git push -u origin main
 ```
 
-En `git status` tienen que aparecer `.nojekyll`, `vendor/` y `models/`. Se suben unos 21 MB.
+En `git status` tienen que aparecer `.nojekyll`, `vendor/` y `models/`, y ningún vídeo tuyo: el repositorio es público. `.gitignore` ya excluye los `.mov` y `.mp4`. Se suben unos 21 MB.
 
 Si `git push` pide contraseña, GitHub no acepta la de tu cuenta. Usa un token personal, o ejecuta antes `gh auth login` si tienes GitHub CLI.
 
@@ -70,9 +70,12 @@ El historial de Safari y el de la app instalada son independientes. Usa siempre 
 
 - [ ] Se ve el vídeo con el esqueleto encima y sigue tus movimientos.
 - [ ] Haces 10 flexiones de lado, a unos 2 metros, y cuenta 10.
+- [ ] Haces 10 flexiones de frente y cuenta 10.
 - [ ] Suena un pitido en cada repetición.
-- [ ] De pie, doblando los brazos, no cuenta y pide que te pongas en plancha.
-- [ ] Si sacas los pies de la imagen, dice qué puntos no ve.
+- [ ] De pie, doblando los brazos, no cuenta, ni de lado ni de frente.
+- [ ] Con los pies fuera de la imagen sigue contando.
+- [ ] Si sacas las manos de la imagen, avisa de que no las ve.
+- [ ] Con los brazos estirados no sale «Aleja el móvil».
 - [ ] El contador se lee desde donde haces las flexiones.
 - [ ] La pantalla no se apaga en 2 o 3 minutos.
 - [ ] Funciona en vertical y en horizontal, y nada queda bajo la muesca.
@@ -83,19 +86,24 @@ El historial de Safari y el de la app instalada son independientes. Usa siempre 
 
 ### Ajustar los umbrales con un vídeo tuyo
 
-1. Graba con la app Cámara una serie de 10 flexiones, de lado y a unos 2 metros, con el móvil en el mismo sitio donde lo usarás.
+1. Graba con la app Cámara una serie de 10 flexiones, a unos 2 metros, con el móvil en el mismo sitio donde lo usarás. Si vas a usarla de lado y de frente, haz un vídeo de cada.
 2. Abre en **Safari** (no en la app instalada) `https://<USUARIO>.github.io/<REPO>/?debug=1`.
 3. Pulsa el selector de **Cargar vídeo** y elige la grabación.
-4. Observa el ángulo del codo arriba y abajo, y la línea `problema`.
+4. Observa la línea `vista`, los valores de `codo` (de lado) o `altura` (de frente) arriba y abajo, y la línea `problema`.
 5. Abre **Umbrales**, cambia un valor y pulsa **Poner a cero**: el vídeo se repite desde el principio.
 
 | Qué ocurre | Qué cambiar |
 |---|---|
-| No cuenta y el estado no llega a ABAJO | Sube `Codo abajo`, de 5 en 5 (95, 100…) |
-| No cuenta y el estado se queda en ABAJO | Baja `Codo arriba` (150, 145…) |
-| Cuenta medias repeticiones | Baja `Codo abajo` o sube `Codo arriba` |
-| `CUERPO_DOBLADO` con el cuerpo recto | Baja `Cuerpo recto mín.` (145, 140…) |
-| `NO_HORIZONTAL` estando en plancha | Nivela el móvil. Si sigue, sube `Inclinación máx.` |
+| De lado: el estado no llega a ABAJO | Sube `Lado: codo abajo`, de 5 en 5 (95, 100…) |
+| De lado: el estado se queda en ABAJO | Aleja el móvil. Si sigue, baja `Lado: codo arriba` (115, 110) |
+| De lado: `codo` supera 120° y el estado sigue en ABAJO | Baja `Lado: subida mín.` (0,1) |
+| De lado: cuenta medias repeticiones | Sube `Lado: codo arriba` (125, 130…) o baja `Lado: codo abajo` |
+| De frente: el estado no llega a ABAJO | Sube `Frente: altura abajo` (0,7) |
+| De frente: el estado se queda en ABAJO | Baja `Frente: altura arriba` (0,95, 0,9) |
+| De frente: llega a ARRIBA pero no suma | Baja `Frente: subida mín.` (0,3) |
+| `vista` no coincide con tu posición | Mira la `separación`: de frente tiene que superar `Separación para frente`, y de lado quedar por debajo |
+| `CUERPO_DOBLADO` con el cuerpo recto | Sube `Visibilidad para usar tobillo` (0,9) o baja `Lado: cuerpo recto mín.` (145, 140…) |
+| `NO_HORIZONTAL` estando en plancha | Nivela el móvil. Si sigue, sube `Lado: inclinación máx.` |
 | `PUNTOS_PERDIDOS` a menudo | Mejora la luz y el encuadre. Si sigue, baja `Visibilidad mín.` a 0,4 |
 | No cuenta las flexiones rápidas | Baja `Suavizado` (40, 20…) |
 
@@ -109,7 +117,7 @@ Mira también los **FPS**. Por debajo de unos 10, las flexiones rápidas pueden 
 2. En `sw.js`, sube el número de la segunda línea. **Hazlo en cada publicación**: sin ese cambio, el iPhone se queda con la versión antigua.
 
    ```
-   const VERSION = '2';
+   const VERSION = '3';
    ```
 
 3. Prueba y sube:

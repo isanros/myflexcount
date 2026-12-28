@@ -1,5 +1,5 @@
 // Cámara, dibujo, sonido e interfaz. La lógica de conteo está en counter.js.
-import { ContadorFlexiones, CONFIG, LADOS, MOTIVO } from './counter.js';
+import { ContadorFlexiones, CONFIG, LADOS, MOTIVO, VISTA } from './counter.js';
 
 const LIBRERIA = './vendor/mediapipe-tasks-vision-1.5.0/vision_bundle.mjs';
 const WASM = new URL('./vendor/mediapipe-tasks-vision-1.5.0/wasm', import.meta.url).href;
@@ -43,13 +43,12 @@ const NOMBRES = {
   codo: 'codo',
   muneca: 'muñeca',
   cadera: 'cadera',
-  tobillo: 'tobillo',
 };
 
 function textoAviso({ motivo, perdidos }) {
   switch (motivo) {
     case MOTIVO.SIN_PERSONA:
-      return 'No te veo. Colócate de lado y entero en la imagen';
+      return 'No te veo. Colócate dentro de la imagen';
     case MOTIVO.PUNTOS_PERDIDOS: {
       const lista = new Intl.ListFormat('es').format(perdidos.map((p) => NOMBRES[p]));
       return `No veo bien: ${lista}`;
@@ -88,6 +87,17 @@ function textoErrorCamara(error) {
 const ERROR_MODELO =
   'No se ha podido cargar el modelo que detecta la postura.\n' +
   'Comprueba la conexión y recarga la página. Solo hace falta internet la primera vez.';
+
+// El hombro solo roza el borde un instante, al estirar los brazos. El aviso se mantiene
+// un rato para que dé tiempo a leerlo.
+const DURACION_AVISO_ENCUADRE = 2500;
+let encuadreHasta = 0;
+
+function avisoDelFotograma(r, tiempo) {
+  if (r.muyArriba) encuadreHasta = tiempo + DURACION_AVISO_ENCUADRE;
+  if (tiempo < encuadreHasta) return 'Aleja el móvil';
+  return r.avisar ? textoAviso(r) : null;
+}
 
 /* ---------- Sonido ---------- */
 
@@ -181,6 +191,9 @@ async function crearDetector() {
       canvas,
       runningMode: 'VIDEO',
       numPoses: 1,
+      // Con el 0,5 de fábrica puede seguir varios segundos una postura equivocada.
+      minPosePresenceConfidence: 0.7,
+      minTrackingConfidence: 0.7,
     });
     // iOS puede retirar el contexto gráfico al pasar la app a segundo plano.
     canvas.addEventListener('webglcontextlost', () => {
@@ -303,6 +316,7 @@ function abrirSesion(nuevoModo) {
   modo = nuevoModo;
   ultimoFotograma = -1;
   fallosSeguidos = 0;
+  encuadreHasta = 0;
   contador.reiniciar();
   pintarContador();
   mostrarMensaje(null);
@@ -394,6 +408,7 @@ function terminar() {
 }
 
 function ponerACero() {
+  encuadreHasta = 0;
   contador.reiniciar();
   pintarContador();
   if (modo === 'video') {
@@ -408,6 +423,20 @@ function ponerACero() {
 let ultimoFotograma = -1;
 let marcasFps = [];
 
+// Un vídeo grabado puede venir en 4K. Se reduce al tamaño con el que trabaja la cámara:
+// va más rápido y la prueba se parece más al uso real.
+const LADO_MAXIMO = 640;
+const reducido = document.createElement('canvas');
+
+function imagenParaAnalizar(ancho, alto) {
+  const escala = LADO_MAXIMO / Math.max(ancho, alto);
+  if (modo !== 'video' || escala >= 1) return video;
+  reducido.width = Math.round(ancho * escala);
+  reducido.height = Math.round(alto * escala);
+  reducido.getContext('2d').drawImage(video, 0, 0, reducido.width, reducido.height);
+  return reducido;
+}
+
 function analizar(actual) {
   if (actual !== sesion) return;
   requestAnimationFrame(() => analizar(actual));
@@ -420,7 +449,7 @@ function analizar(actual) {
   const tiempo = marcaDeTiempo();
   let puntos;
   try {
-    puntos = detector.detectForVideo(video, tiempo).landmarks[0] ?? null;
+    puntos = detector.detectForVideo(imagenParaAnalizar(ancho, alto), tiempo).landmarks[0] ?? null;
     fallosSeguidos = 0;
   } catch (error) {
     console.error(error);
@@ -433,7 +462,7 @@ function analizar(actual) {
     pintarContador();
     pitar();
   }
-  if (!video.ended) mostrarAviso(r.avisar ? textoAviso(r) : null);
+  if (!video.ended) mostrarAviso(avisoDelFotograma(r, tiempo));
   dibujarEsqueleto(puntos, r, ancho, alto);
   if (DEBUG) pintarDebug(r, tiempo);
 }
@@ -469,21 +498,26 @@ function dibujarEsqueleto(puntos, r, ancho, alto) {
     if (start > 10 && end > 10) linea(start, end); // sin los puntos de la cara
   }
 
-  if (!r.lado) return;
-  const { hombro, codo, muneca, cadera, tobillo } = LADOS[r.lado];
+  // Resalta los puntos que se usan: un lado del cuerpo, o los dos brazos si está de frente.
   const color = r.motivo ? '#ffb84d' : '#c8f04a';
   dibujo.lineWidth = grosor * 1.4;
   dibujo.strokeStyle = color;
-  linea(hombro, codo);
-  linea(codo, muneca);
-  linea(hombro, cadera);
-  linea(cadera, tobillo);
   dibujo.fillStyle = color;
-  for (const i of [hombro, codo, muneca, cadera, tobillo]) {
-    if (!visible(i)) continue;
-    dibujo.beginPath();
-    dibujo.arc(puntos[i].x * ancho, puntos[i].y * alto, grosor * 1.6, 0, Math.PI * 2);
-    dibujo.fill();
+  const cadena = (indices) => {
+    indices.slice(1).forEach((indice, i) => linea(indices[i], indice));
+    for (const i of indices.filter(visible)) {
+      dibujo.beginPath();
+      dibujo.arc(puntos[i].x * ancho, puntos[i].y * alto, grosor * 1.6, 0, Math.PI * 2);
+      dibujo.fill();
+    }
+  };
+  if (r.vista === VISTA.FRENTE) {
+    const { izquierdo, derecho } = LADOS;
+    cadena([izquierdo.muneca, izquierdo.codo, izquierdo.hombro, derecho.hombro, derecho.codo, derecho.muneca]);
+  } else if (r.lado) {
+    const { hombro, codo, muneca, cadera, tobillo } = LADOS[r.lado];
+    cadena([muneca, codo, hombro, cadera]);
+    if (r.cuerpo !== null) cadena([cadera, tobillo]); // solo si se ha tenido en cuenta
   }
 }
 
@@ -563,14 +597,23 @@ async function exportarCsv() {
 /* ---------- Depuración (?debug=1) ---------- */
 
 const ETIQUETAS = {
-  codoAbajo: 'Codo abajo (°)',
-  codoArriba: 'Codo arriba (°)',
-  inclinacionMax: 'Inclinación máx. (°)',
-  cuerpoRectoMin: 'Cuerpo recto mín. (°)',
+  codoAbajo: 'Lado: codo abajo (°)',
+  codoArriba: 'Lado: codo arriba (°)',
+  ladoSubidaMin: 'Lado: subida mín.',
+  inclinacionMax: 'Lado: inclinación máx. (°)',
+  cuerpoRectoMin: 'Lado: cuerpo recto mín. (°)',
+  frenteAbajo: 'Frente: altura abajo',
+  frenteArriba: 'Frente: altura arriba',
+  frenteSubidaMin: 'Frente: subida mín.',
+  separacionFrente: 'Separación para frente',
   visibilidadMin: 'Visibilidad mín. (0-1)',
+  visibilidadManoFrente: 'Visibilidad mano de frente',
+  visibilidadTobillo: 'Visibilidad para usar tobillo',
   ventajaCambioLado: 'Ventaja cambio de lado',
+  margenSuperior: 'Margen superior (0-1)',
   suavizadoMs: 'Suavizado (ms)',
   graciaMs: 'Gracia (ms)',
+  memoriaMs: 'Memoria sin ver (ms)',
 };
 
 function prepararDebug() {
@@ -623,13 +666,22 @@ video.addEventListener('ended', () => {
 function pintarDebug(r, tiempo) {
   marcasFps.push(tiempo);
   marcasFps = marcasFps.filter((t) => tiempo - t < 1000);
+  const numero = (n) => (n === null ? '–' : n.toFixed(2));
   const grados = (n) => (n === null ? '–' : `${n.toFixed(0)}°`);
+  const medidas =
+    r.vista === VISTA.FRENTE
+      ? [`altura      ${numero(r.medida)} (bruta ${numero(r.alturaBruta)})`]
+      : [
+          `codo        ${grados(r.medida)} (bruto ${grados(r.codoBruto)})`,
+          `inclinación ${grados(r.inclinacion)}`,
+          `cuerpo      ${r.cuerpo === null ? 'sin tobillo' : grados(r.cuerpo)}`,
+          `lado        ${r.lado ?? '–'}`,
+        ];
   $('debug-datos').textContent = [
     `estado      ${r.estado}`,
-    `codo        ${grados(r.codo)} (sin suavizar ${grados(r.codoBruto)})`,
-    `inclinación ${grados(r.inclinacion)}`,
-    `cuerpo      ${grados(r.cuerpo)}`,
-    `lado        ${r.lado ?? '–'} (${r.visibilidad.toFixed(2)})`,
+    `vista       ${r.vista ?? '–'} (separación ${numero(r.separacion)})`,
+    ...medidas,
+    `visibilidad ${numero(r.visibilidad)}`,
     `problema    ${r.motivo ?? 'ninguno'}`,
     `FPS         ${marcasFps.length}`,
   ].join('\n');

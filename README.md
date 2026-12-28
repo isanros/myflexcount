@@ -7,7 +7,7 @@ Para publicarla e instalarla, sigue [DEPLOY.md](DEPLOY.md).
 ## Uso
 
 1. Apoya el móvil en el suelo, en vertical u horizontal, a unos 2 metros.
-2. Pulsa **Empezar** y colócate de lado, de forma que se te vea entero.
+2. Pulsa **Empezar** y colócate de lado o de frente. Con los brazos estirados se te tienen que ver la cabeza, los hombros, las manos y la cadera. Los pies dan igual.
 3. Haz flexiones. Cada repetición suena y suma.
 4. **Terminar serie** guarda la fecha y las repeticiones. **Poner a cero** reinicia la cuenta sin guardar.
 
@@ -17,19 +17,35 @@ El historial se guarda solo en ese dispositivo. Safari y la app instalada tienen
 
 ## Cómo cuenta
 
-Usa el lado del cuerpo que mejor se ve y mide tres ángulos:
+Suma una repetición al pasar de ABAJO a ARRIBA. Reconoce sola si estás de lado o de frente, por lo separados que se ven los hombros, y en cada caso usa una medida distinta. De lado es más precisa.
 
-| Ángulo | Condición |
+**De lado** usa el brazo que mejor se ve:
+
+| Medida | Condición |
 |---|---|
-| Codo (hombro-codo-muñeca) | ABAJO por debajo de 90°, ARRIBA por encima de 155° |
-| Línea hombro-tobillo | A menos de 35° de la horizontal |
-| Cuerpo (hombro-cadera-tobillo) | Más de 150° |
+| Codo (hombro-codo-muñeca) | ABAJO por debajo de 90°, ARRIBA por encima de 120° |
+| Subida del hombro | Al menos 0,15 veces el largo del torso. Así no cuenta un brazo mal detectado |
+| Línea hombro-cadera | A menos de 35° de la horizontal |
+| Cuerpo (hombro-cadera-tobillo) | Más de 150°, solo si el tobillo se ve con claridad |
 
-Suma una repetición al pasar de ABAJO a ARRIBA. Si pierde algún punto o la postura deja de ser válida, no cambia de estado. Si dura más de 0,4 segundos, avisa y anula la repetición en curso: hay que volver a bajar.
+**De frente** el ángulo del codo engaña, así que mide la altura de los hombros sobre las manos, en anchos de hombros:
+
+| Medida | Condición |
+|---|---|
+| Altura | ABAJO por debajo de 0,6, ARRIBA por encima de 1 |
+| Subida del hombro | Al menos 0,4, y más que el movimiento de la mano. Así no cuenta a alguien de pie doblando los brazos |
+
+De frente no comprueba si el cuerpo está recto.
+
+Evita colocarte en diagonal: las dos medidas pierden precisión y puede dejar repeticiones sin contar.
+
+Un fotograma sin puntos o con mala postura nunca suma. A los 0,4 segundos avisa. Si solo te ha perdido de vista, conserva la repetición en curso hasta 2 segundos; si la postura es incorrecta, la anula y hay que volver a bajar.
+
+Si el hombro llega al borde superior de la imagen, avisa con «Aleja el móvil», pero sigue contando.
 
 Si empiezas tumbado con los codos doblados y subes a la plancha, esa subida también cuenta.
 
-Los umbrales están en `CONFIG`, al principio de `counter.js`. Con `?debug=1` en la dirección se ven los ángulos, el estado y los FPS, se cambian los umbrales al momento y se puede analizar un vídeo en lugar de la cámara.
+Los umbrales están en `CONFIG`, al principio de `counter.js`. Con `?debug=1` en la dirección se ven la vista detectada, las medidas, el estado y los FPS, se cambian los umbrales al momento y se puede analizar un vídeo en lugar de la cámara.
 
 ## Archivos
 
@@ -43,6 +59,7 @@ Los umbrales están en `CONFIG`, al principio de `counter.js`. Con `?debug=1` en
 | `vendor/` | MediaPipe Tasks Vision 1.5.0 (licencia Apache 2.0) |
 | `models/` | Pose Landmarker lite, float16, versión 1 |
 | `.nojekyll` | Hace que GitHub Pages publique los archivos tal cual |
+| `.gitignore` | Evita publicar por error los vídeos de prueba |
 
 ## Desarrollo
 

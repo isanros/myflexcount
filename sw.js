@@ -1,5 +1,5 @@
 // Súbela en CADA publicación. Es lo que hace que el iPhone descargue la versión nueva.
-const VERSION = '1';
+const VERSION = '2';
 
 const PREFIJO = 'contador-flexiones-';
 const CACHE_APP = `${PREFIJO}app-${VERSION}`;
