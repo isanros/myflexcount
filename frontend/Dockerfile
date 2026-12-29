@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS construccion
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS construccion
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

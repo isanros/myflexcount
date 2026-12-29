@@ -1,70 +1,93 @@
-# Publicar e instalar la app
+# Instalar la app en la Raspberry Pi
 
 Sustituye lo que está en mayúsculas entre `< >`:
 
-- `<USUARIO>`: tu usuario de GitHub
-- `<REPO>`: el nombre del repositorio, por ejemplo `flexiones`
-- `<CARPETA>`: la carpeta del proyecto en tu ordenador
+- `<EQUIPO>`: el nombre de la Raspberry en Tailscale
+- `<RED>`: el nombre de tu red de Tailscale, que acaba en `.ts.net`
 
-La dirección final será `https://<USUARIO>.github.io/<REPO>/`.
+La dirección final será `https://<EQUIPO>.<RED>`. Solo funciona en dispositivos conectados a tu Tailscale.
 
-## 1. Crear el repositorio y subir el código
+## 1. Antes de empezar
 
-1. Entra en <https://github.com/new>.
-2. Escribe `<REPO>` como nombre y elige **Public**. Con una cuenta gratuita, Pages solo funciona en repositorios públicos.
-3. No marques README, .gitignore ni licencia: el repositorio tiene que estar vacío.
-4. Pulsa **Create repository**.
+En la Raspberry:
 
-Después, en la terminal:
+- **Sistema de 64 bits.** `uname -m` tiene que responder `aarch64`.
+- **Docker con Compose.** `docker compose version` tiene que responder.
+- **Tailscale conectado.** `tailscale status` tiene que listar tus dispositivos.
 
-```
-cd <CARPETA>
-git init -b main
-git add .
-git status
-git commit -m "Primera versión"
-git remote add origin https://github.com/<USUARIO>/<REPO>.git
-git push -u origin main
-```
+En la consola de administración de Tailscale, en la sección **DNS**, activa **MagicDNS** y **HTTPS Certificates**.
 
-En `git status` tienen que aparecer `.nojekyll`, `vendor/` y `models/`, y ningún vídeo tuyo: el repositorio es público. `.gitignore` ya excluye los `.mov` y `.mp4`. Se suben unos 21 MB.
+El certificado deja el nombre del equipo en un registro público de internet. La app no es accesible desde fuera, pero no uses un nombre personal. Se puede cambiar antes en la consola, en la lista de equipos.
 
-Si `git push` pide contraseña, GitHub no acepta la de tu cuenta. Usa un token personal, o ejecuta antes `gh auth login` si tienes GitHub CLI.
+En el iPhone, instala la app de Tailscale y entra con la misma cuenta.
 
-El correo de tus commits será público. Si no quieres mostrar el tuyo, antes del commit pon el que te da GitHub en **Settings > Emails**:
+## 2. Arrancar la app
 
 ```
-git config user.email "<CORREO_NOREPLY_DE_GITHUB>"
+git clone https://github.com/isanros/myflexcount.git
+cd myflexcount
+docker compose up -d --build --wait
 ```
 
-## 2. Activar GitHub Pages
-
-1. En el repositorio, abre **Settings > Pages**.
-2. En **Source**, elige **Deploy from a branch**.
-3. En **Branch**, elige `main` y `/ (root)`, y pulsa **Save**.
-
-Está publicada cuando se cumplen las dos cosas:
-
-- En la pestaña **Actions**, la ejecución `pages build and deployment` tiene la marca verde.
-- Este comando responde `200`:
+La primera vez tarda varios minutos. Después, crea la contraseña (mínimo 10 caracteres):
 
 ```
-curl -s -o /dev/null -w "%{http_code}\n" https://<USUARIO>.github.io/<REPO>/
+docker compose exec api python -m flexiones.clave
 ```
 
-La primera vez puede tardar unos minutos.
+El mismo comando sirve para cambiarla, y cierra la sesión en todos los dispositivos.
 
-## 3. Instalarla en el iPhone o el iPad
+Si el puerto 8080 ya está ocupado, elige otro antes de arrancar y úsalo también en el paso 3:
 
-1. Abre `https://<USUARIO>.github.io/<REPO>/` en **Safari**, con wifi. La primera carga descarga unos 20 MB.
-2. Pulsa **Empezar** y acepta el permiso de la cámara.
-3. Pulsa **Terminar serie** para volver al inicio.
-4. Pulsa **Compartir > Añadir a pantalla de inicio > Añadir**. Según la versión de iOS, Compartir puede estar dentro del menú de tres puntos.
-5. Abre la app desde el icono, todavía con conexión, y pulsa **Empezar**. Volverá a pedir el permiso de la cámara, porque la app instalada va aparte de Safari.
+```
+echo "FLEX_PUERTO=8090" > .env
+```
 
-El historial de Safari y el de la app instalada son independientes. Usa siempre la instalada.
+### Si la Raspberry se queda sin memoria
 
-## 4. Primera prueba
+Construye las imágenes en el PC y envíalas. Docker Desktop ya sabe emular ARM; con Docker instalado directamente en Linux o WSL, actívalo antes con la primera línea:
+
+```
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+DOCKER_DEFAULT_PLATFORM=linux/arm64 docker compose build
+docker save flexiones-web flexiones-api | ssh <USUARIO>@<EQUIPO> docker load
+```
+
+Y en la Raspberry, arranca sin construir:
+
+```
+docker compose up -d --no-build --wait
+```
+
+## 3. Publicarla con HTTPS
+
+Mira primero si la Raspberry ya publica algo con Tailscale:
+
+```
+tailscale serve status
+```
+
+**Si no hay nada:**
+
+```
+sudo tailscale serve --bg 8080
+```
+
+**Si ya hay algo en el puerto 443,** no lo pises. Usa otro puerto, y añádelo a la dirección (`https://<EQUIPO>.<RED>:8443`):
+
+```
+sudo tailscale serve --bg --https=8443 8080
+```
+
+`tailscale serve status` muestra la dirección definitiva. No uses `tailscale funnel`: la publicaría en internet.
+
+## 4. Instalarla en el iPhone o el iPad
+
+1. Con Tailscale conectado y wifi, abre la dirección en **Safari**. La primera carga descarga unos 20 MB.
+2. Pulsa **Compartir > Añadir a pantalla de inicio > Añadir**. Según la versión de iOS, Compartir puede estar dentro del menú de tres puntos.
+3. Abre la app desde el icono, entra con la contraseña y acepta el permiso de la cámara al entrenar.
+
+Si tenías la versión antigua, bórrala de la pantalla de inicio. Su historial no se traslada.
 
 ### Comprobar en el dispositivo
 
@@ -75,20 +98,55 @@ El historial de Safari y el de la app instalada son independientes. Usa siempre 
 - [ ] De pie, doblando los brazos, no cuenta, ni de lado ni de frente.
 - [ ] Con los pies fuera de la imagen sigue contando.
 - [ ] Si sacas las manos de la imagen, avisa de que no las ve.
-- [ ] Con los brazos estirados no sale «Aleja el móvil».
 - [ ] El contador se lee desde donde haces las flexiones.
 - [ ] La pantalla no se apaga en 2 o 3 minutos.
 - [ ] Funciona en vertical y en horizontal, y nada queda bajo la muesca.
 - [ ] **Cambiar cámara** pasa a la trasera y vuelve.
 - [ ] Sales a otra app a mitad de serie, vuelves, y el vídeo y la cuenta siguen.
-- [ ] **Terminar serie** la añade al historial, y **Exportar CSV** abre el menú de compartir.
-- [ ] En modo avión, cierras la app del todo, la abres y sigue funcionando.
+- [ ] **Terminar serie** la añade al panel, y **Exportar CSV** abre el menú de compartir.
+- [ ] En modo avión, cierras la app del todo, la abres y puedes entrenar. Al recuperar la conexión, la serie llega al panel.
 
-### Ajustar los umbrales con un vídeo tuyo
+## 5. Actualizar
 
-1. Graba con la app Cámara una serie de 10 flexiones, a unos 2 metros, con el móvil en el mismo sitio donde lo usarás. Si vas a usarla de lado y de frente, haz un vídeo de cada.
-2. Abre en **Safari** (no en la app instalada) `https://<USUARIO>.github.io/<REPO>/?debug=1`.
-3. Pulsa el selector de **Cargar vídeo** y elige la grabación.
+```
+cd myflexcount
+git pull
+docker compose up -d --build --wait
+```
+
+La base de datos se conserva y se adapta sola. El iPhone descarga la versión nueva al abrir la app con conexión y se recarga. Si estás entrenando, espera a que salgas de esa pantalla.
+
+## 6. Copias de seguridad
+
+Los datos están en un volumen de Docker. `docker compose down` no los borra; `docker compose down -v` **sí**.
+
+**Hacer una copia** (se puede con la app en marcha):
+
+```
+docker compose exec -T api python -m flexiones.copia > flexiones-$(date +%F).db
+```
+
+**Restaurarla** sustituye todos los datos actuales:
+
+```
+docker compose stop api
+docker compose run --rm -T api sh -c 'rm -f /datos/flexiones.db*; cat > /datos/flexiones.db' < flexiones-<FECHA>.db
+docker compose up -d --wait
+```
+
+**Copia automática cada noche.** Crea la carpeta con `mkdir -p ~/copias` y añade esta línea con `crontab -e`:
+
+```
+0 4 * * * cd ~/myflexcount && docker compose exec -T api python -m flexiones.copia > ~/copias/flexiones-$(date +\%u).db
+```
+
+Guarda una por día de la semana. Están en la misma tarjeta SD: copia alguna de vez en cuando a otro sitio.
+
+## 7. Ajustar el conteo con un vídeo tuyo
+
+1. Graba con la app Cámara una serie de 10 flexiones, a unos 2 metros, con el móvil en el mismo sitio donde lo usarás.
+2. Abre en **Safari** `https://<EQUIPO>.<RED>/entrenar?debug=1`.
+3. Elige la grabación en **Cargar vídeo**. No se guarda en el historial.
 4. Observa la línea `vista`, los valores de `codo` (de lado) o `altura` (de frente) arriba y abajo, y la línea `problema`.
 5. Abre **Umbrales**, cambia un valor y pulsa **Poner a cero**: el vídeo se repite desde el principio.
 
@@ -107,72 +165,23 @@ El historial de Safari y el de la app instalada son independientes. Usa siempre 
 | `PUNTOS_PERDIDOS` a menudo | Mejora la luz y el encuadre. Si sigue, baja `Visibilidad mín.` a 0,4 |
 | No cuenta las flexiones rápidas | Baja `Suavizado` (40, 20…) |
 
-Los cambios hechos en la página se pierden al recargar. Para conservarlos, escríbelos en `CONFIG`, al principio de `counter.js`, y publica (paso 5).
+Los cambios hechos en la página se pierden al recargar. Para conservarlos, escríbelos en `CONFIG`, al principio de `frontend/src/motor/counter.js`, y actualiza la app (paso 5).
 
 Mira también los **FPS**. Por debajo de unos 10, las flexiones rápidas pueden perderse.
 
-## 5. Publicar cambios
+## 8. Problemas típicos
 
-1. Haz los cambios.
-2. En `sw.js`, sube el número de la segunda línea. **Hazlo en cada publicación**: sin ese cambio, el iPhone se queda con la versión antigua.
+| Problema | Qué hacer |
+|---|---|
+| La dirección no abre | Comprueba que Tailscale está conectado en el iPhone. En la Raspberry, mira `tailscale serve status` y `docker compose ps` |
+| «Sin conexión con el servidor» | La app funciona, pero la API no responde: `docker compose logs api` |
+| «Falta crear la contraseña» | Ejecuta el último comando del paso 2 |
+| «Demasiados intentos» | Espera 15 minutos, o reinicia con `docker compose restart api` |
+| No hay permiso para la cámara | En Safari, abre los ajustes del sitio web desde la barra de direcciones. En la app instalada, ciérrala del todo y ábrela otra vez |
+| La cámara está ocupada | Cierra las videollamadas y otras apps que la usen |
+| Sigue la versión antigua | Cierra la app del todo y ábrela con conexión |
+| No suena | Quita el modo silencio y sube el volumen |
+| Pide que te pongas en plancha cuando ya lo estás | Si el móvil está en horizontal, quita el bloqueo de rotación |
+| No carga el modelo | Hace falta conexión la primera vez y un iOS reciente (16.4 o posterior) |
 
-   ```
-   const VERSION = '3';
-   ```
-
-3. Prueba y sube:
-
-   ```
-   node --test
-   git add .
-   git commit -m "<DESCRIPCIÓN_DEL_CAMBIO>"
-   git push
-   ```
-
-4. Espera a la marca verde en **Actions** y comprueba que el número es el nuevo:
-
-   ```
-   curl -s https://<USUARIO>.github.io/<REPO>/sw.js | grep VERSION
-   ```
-
-5. Abre la app en el iPhone con conexión y espera unos segundos en la pantalla de inicio. Descarga la versión nueva y se recarga sola. Si hay una serie en marcha, espera a que la termines.
-
-Dos casos especiales en `sw.js`:
-
-- Si añades, quitas o renombras un archivo de la app, actualiza la lista `APP`. Si un archivo de la lista no existe, la versión nueva no se instala.
-- Si cambias la librería o el modelo, usa una carpeta o un nombre de archivo nuevos y actualiza la ruta en `PESADOS` y en `app.js`. Con el mismo nombre, el iPhone seguiría usando el antiguo.
-
-## 6. Problemas típicos
-
-### 404
-
-- **En toda la página:** Pages no está activado, no ha terminado de publicar o la dirección no es exacta. Las mayúsculas del nombre del repositorio cuentan.
-- **Solo en algún archivo:** compara el nombre con el del repositorio, mayúsculas incluidas. Comprueba que `vendor/` y `models/` se subieron:
-
-  ```
-  git ls-files vendor models
-  ```
-
-- **En `vendor/`:** comprueba que `.nojekyll` está en el repositorio con `git ls-files .nojekyll`.
-
-### Cámara bloqueada
-
-- La dirección tiene que empezar por `https://`.
-- **En Safari:** abre el menú de la página en la barra de direcciones, entra en los ajustes del sitio web y pon Cámara en **Permitir**. Recarga.
-- **En los ajustes de iOS:** busca Safari y revisa que Cámara no esté en **Denegar**.
-- **En la app instalada:** ciérrala del todo y ábrela otra vez. Si no vuelve a preguntar, exporta el CSV, bórrala de la pantalla de inicio y añádela de nuevo. Al borrarla se pierde su historial.
-- Si el mensaje dice que la cámara está ocupada, cierra las videollamadas y otras apps que la usen.
-
-### Sigue saliendo la versión antigua
-
-1. Comprueba con el `curl` del paso 5 que GitHub ya sirve el `VERSION` nuevo. Puede tardar hasta 10 minutos.
-2. Cierra la app del todo, ábrela con conexión y espera unos segundos en la pantalla de inicio.
-3. Si sigue igual, revisa que todos los archivos de las listas `APP` y `PESADOS` existen.
-4. Como último recurso, exporta el CSV, borra la app de la pantalla de inicio y vuelve a añadirla. Pierdes el historial.
-
-### Otros
-
-- **No suena:** quita el modo silencio y sube el volumen.
-- **La pantalla se apaga:** en algunas versiones antiguas de iOS, las apps instaladas no pueden mantenerla encendida. Actualiza iOS o alarga el bloqueo automático en **Ajustes > Pantalla y brillo**.
-- **Pide que te pongas en plancha cuando ya lo estás:** si el móvil está en horizontal, quita el bloqueo de rotación.
-- **No carga el modelo:** hace falta conexión la primera vez y un iOS reciente (16.4 o posterior).
+Antes de borrar la app de la pantalla de inicio, ábrela con conexión: las series pendientes de enviar se perderían con ella.

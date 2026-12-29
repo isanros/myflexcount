@@ -1,19 +1,23 @@
-# Contador de flexiones
+# Flexiones
 
-App web que cuenta flexiones con la cámara del iPhone o del iPad. La imagen se analiza en el propio dispositivo: no hay servidor y no se envía nada. Tras la primera carga funciona sin conexión.
+App web que cuenta flexiones con la cámara del iPhone o del iPad y guarda tu progreso en tu propio servidor.
 
-Para publicarla e instalarla, sigue [DEPLOY.md](DEPLOY.md).
+- **Entrenar:** la cámara cuenta sola, con un pitido por repetición. La imagen se analiza en el móvil y nunca sale de él.
+- **Panel:** progreso de hoy, racha, totales, flexiones por día y calendario del último año.
+- **Sin conexión:** si el servidor no responde, la serie se guarda en el móvil y se envía después.
+
+Para instalarla en una Raspberry Pi, sigue [DEPLOY.md](DEPLOY.md).
 
 ## Uso
 
 1. Apoya el móvil en el suelo, en vertical u horizontal, a unos 2 metros.
-2. Pulsa **Empezar** y colócate de lado o de frente. Con los brazos estirados se te tienen que ver la cabeza, los hombros, las manos y la cadera. Los pies dan igual.
+2. Abre **Entrenar**, pulsa **Empezar** y colócate de lado o de frente. Con los brazos estirados se te tienen que ver la cabeza, los hombros, las manos y la cadera. Los pies dan igual.
 3. Haz flexiones. Cada repetición suena y suma.
-4. **Terminar serie** guarda la fecha y las repeticiones. **Poner a cero** reinicia la cuenta sin guardar.
+4. **Terminar serie** la guarda. **Poner a cero** reinicia la cuenta sin guardar. Si sales de la pantalla a mitad, también se guarda.
 
 Si usas el móvil en horizontal, quita el bloqueo de rotación: si la imagen no gira, la app cree que estás de pie.
 
-El historial se guarda solo en ese dispositivo. Safari y la app instalada tienen historiales separados. El CSV usa punto y coma, para que Excel y Numbers en español lo abran en columnas.
+El objetivo diario se cambia en **Ajustes** y vale desde ese día. La racha son los días seguidos cumpliéndolo: el día en curso suma cuando lo cumples, pero no la rompe mientras no acabe.
 
 ## Cómo cuenta
 
@@ -45,47 +49,74 @@ Si el hombro llega al borde superior de la imagen, avisa con «Aleja el móvil»
 
 Si empiezas tumbado con los codos doblados y subes a la plancha, esa subida también cuenta.
 
-Los umbrales están en `CONFIG`, al principio de `counter.js`. Con `?debug=1` en la dirección se ven la vista detectada, las medidas, el estado y los FPS, se cambian los umbrales al momento y se puede analizar un vídeo en lugar de la cámara.
+Los umbrales están en `CONFIG`, al principio de `frontend/src/motor/counter.js`. En `/entrenar?debug=1` se ven la vista detectada, las medidas, el estado y los FPS, se cambian los umbrales al momento y se puede analizar un vídeo en lugar de la cámara.
 
-## Archivos
+## Estructura
 
-| Archivo | Contenido |
+```
+iPhone ──HTTPS (Tailscale)──> web: Nginx, sirve la app y pasa /api
+                              api: FastAPI + SQLite
+```
+
+| Carpeta | Contenido |
 |---|---|
-| `index.html`, `style.css` | Interfaz |
-| `app.js` | Cámara, dibujo, sonido, historial y depuración |
-| `counter.js` | Lógica de conteo, sin DOM |
-| `counter.test.js` | Pruebas de la lógica |
-| `sw.js` | Uso sin conexión y actualizaciones |
-| `vendor/` | MediaPipe Tasks Vision 1.5.0 (licencia Apache 2.0) |
-| `models/` | Pose Landmarker lite, float16, versión 1 |
-| `.nojekyll` | Hace que GitHub Pages publique los archivos tal cual |
-| `.gitignore` | Evita publicar por error los vídeos de prueba |
+| `frontend/src/motor/` | Cámara, detección, dibujo y sonido, sin React. `counter.js` es la lógica de conteo |
+| `frontend/src/datos/` | Series pendientes de enviar, fechas, calendario y CSV |
+| `frontend/src/api/` | Llamadas al servidor. `esquema.ts` se genera solo |
+| `frontend/src/pantallas/`, `components/` | Interfaz, con React y shadcn/ui |
+| `frontend/public/` | Modelo y WASM de MediaPipe, iconos |
+| `backend/flexiones/` | API |
+| `backend/migraciones/` | Cambios de la base de datos (Alembic). Se aplican al arrancar |
 
 ## Desarrollo
 
-Pruebas (Node 22.7 o posterior):
+Hacen falta Node 24 y [uv](https://docs.astral.sh/uv/).
 
 ```
-node --test
+# Terminal 1
+cd backend
+uv run alembic upgrade head
+uv run python -m flexiones.clave
+FLEX_DESARROLLO=1 uv run uvicorn flexiones.principal:app --reload
+
+# Terminal 2
+cd frontend
+npm ci
+npm run dev
 ```
 
-Servidor local desde la carpeta superior, para imitar la ruta de GitHub Pages:
+La app queda en `http://localhost:5173` y la documentación de la API en `http://localhost:8000/api/docs`.
+
+Pruebas:
 
 ```
-cd ..
-python3 -m http.server 8000
+cd backend && uv run pytest
+cd frontend && npm test
 ```
 
-La app queda en `http://localhost:8000/<CARPETA>/`. En el ordenador la cámara funciona con `localhost`. En el iPhone hace falta `https://`, así que allí se prueba ya publicada.
+**Si cambias la API,** actualiza los tipos del front:
+
+```
+cd backend && uv run python -m flexiones.esquema_openapi
+cd ../frontend && npm run tipos
+```
+
+**Si cambias las tablas,** crea la migración y revísala antes de guardarla:
+
+```
+cd backend && uv run alembic revision --autogenerate -m "Descripción"
+```
+
+**Si cambias la versión de MediaPipe o el modelo,** usa una carpeta o un nombre de archivo nuevos y actualiza las rutas de `frontend/src/motor/detector.ts`. Con el mismo nombre, el iPhone seguiría usando el antiguo. La librería de npm y el WASM tienen que ser de la misma versión.
 
 ## Privacidad
 
-MediaPipe 1.5.0 intenta enviar estadísticas de uso a Google (`odml.pa.googleapis.com`) y no ofrece una opción para desactivarlo. La política de seguridad de `index.html` (`connect-src 'self'`) bloquea ese envío y cualquier otro a un servidor externo. No la quites.
+Al servidor solo llegan la fecha y las repeticiones de cada serie.
+
+MediaPipe 1.5.0 intenta enviar estadísticas de uso a Google (`odml.pa.googleapis.com`) y no ofrece una opción para desactivarlo. La política de seguridad de `frontend/nginx.conf` (`connect-src 'self'`) bloquea ese envío y cualquier otro a un servidor externo. No la quites. Con `npm run dev` no se aplica.
 
 ## Procedencia de los archivos incluidos
 
-- Librería: paquete de npm `@mediapipe/tasks-vision` 1.5.0, sin modificar.
+- WASM: paquete de npm `@mediapipe/tasks-vision` 1.5.0, sin modificar (licencia Apache 2.0).
 - Modelo: `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`
 - SHA-256 del modelo: `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`
-
-Si el modelo lite se queda corto, hay una versión `full`, más precisa y más lenta. Guárdala en `models/` con otro nombre y cambia la ruta en `app.js` (`MODELO`) y en `sw.js` (`PESADOS`).
