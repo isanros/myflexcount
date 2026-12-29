@@ -1,3 +1,13 @@
 # Vídeos de prueba: el repositorio es público.
 *.[mM][oO][vV]
 *.[mM][pP]4
+
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+.env

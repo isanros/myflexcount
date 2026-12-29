@@ -1,0 +1,643 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Flexiones",
+    "version": "2"
+  },
+  "paths": {
+    "/api/entrar": {
+      "post": {
+        "summary": "Entrar",
+        "operationId": "entrar_api_entrar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credenciales"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioActual"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salir": {
+      "post": {
+        "summary": "Salir",
+        "operationId": "salir_api_salir_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/yo": {
+      "get": {
+        "summary": "Yo",
+        "operationId": "yo_api_yo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioActual"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/series/{id}": {
+      "put": {
+        "summary": "Guardar Serie",
+        "operationId": "guardar_serie_api_series__id__put",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerieNueva"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieGuardada"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Borrar Serie",
+        "operationId": "borrar_serie_api_series__id__delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/series": {
+      "get": {
+        "summary": "Listar Series",
+        "operationId": "listar_series_api_series_get",
+        "parameters": [
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor de la página anterior",
+              "title": "Antes"
+            },
+            "description": "Cursor de la página anterior"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaSeries"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dias": {
+      "get": {
+        "summary": "Listar Dias",
+        "description": "Solo devuelve los días con alguna serie.",
+        "operationId": "listar_dias_api_dias_get",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Dia"
+                  },
+                  "title": "Response Listar Dias Api Dias Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resumen": {
+      "get": {
+        "summary": "Resumen",
+        "operationId": "resumen_api_resumen_get",
+        "parameters": [
+          {
+            "name": "hoy",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hoy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resumen"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/objetivo": {
+      "put": {
+        "summary": "Cambiar Objetivo",
+        "operationId": "cambiar_objetivo_api_objetivo_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjetivoNuevo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjetivoActual"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Credenciales": {
+        "properties": {
+          "clave": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Clave"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clave"
+        ],
+        "title": "Credenciales"
+      },
+      "Dia": {
+        "properties": {
+          "dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Dia"
+          },
+          "repeticiones": {
+            "type": "integer",
+            "title": "Repeticiones"
+          },
+          "series": {
+            "type": "integer",
+            "title": "Series"
+          },
+          "objetivo": {
+            "type": "integer",
+            "title": "Objetivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dia",
+          "repeticiones",
+          "series",
+          "objetivo"
+        ],
+        "title": "Dia"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ObjetivoActual": {
+        "properties": {
+          "repeticiones": {
+            "type": "integer",
+            "title": "Repeticiones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repeticiones"
+        ],
+        "title": "ObjetivoActual"
+      },
+      "ObjetivoNuevo": {
+        "properties": {
+          "repeticiones": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Repeticiones"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repeticiones",
+          "desde"
+        ],
+        "title": "ObjetivoNuevo"
+      },
+      "PaginaSeries": {
+        "properties": {
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SerieGuardada"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "siguiente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente",
+            "description": "Cursor de la página siguiente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series",
+          "siguiente"
+        ],
+        "title": "PaginaSeries"
+      },
+      "Resumen": {
+        "properties": {
+          "hoy": {
+            "type": "integer",
+            "title": "Hoy"
+          },
+          "objetivo": {
+            "type": "integer",
+            "title": "Objetivo"
+          },
+          "racha": {
+            "type": "integer",
+            "title": "Racha"
+          },
+          "semana": {
+            "type": "integer",
+            "title": "Semana"
+          },
+          "mes": {
+            "type": "integer",
+            "title": "Mes"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hoy",
+          "objetivo",
+          "racha",
+          "semana",
+          "mes",
+          "total"
+        ],
+        "title": "Resumen"
+      },
+      "SerieGuardada": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "repeticiones": {
+            "type": "integer",
+            "title": "Repeticiones"
+          },
+          "instante": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Instante"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "repeticiones",
+          "instante",
+          "dia"
+        ],
+        "title": "SerieGuardada"
+      },
+      "SerieNueva": {
+        "properties": {
+          "repeticiones": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Repeticiones"
+          },
+          "instante": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Instante"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repeticiones",
+          "instante",
+          "dia"
+        ],
+        "title": "SerieNueva"
+      },
+      "UsuarioActual": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre"
+        ],
+        "title": "UsuarioActual"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
