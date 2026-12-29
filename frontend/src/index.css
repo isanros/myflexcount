@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Geist Variable', -apple-system, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-nivel-0: var(--nivel-0);
+  --color-nivel-1: var(--nivel-1);
+  --color-nivel-2: var(--nivel-2);
+  --color-nivel-3: var(--nivel-3);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: #fafafa;
+  --foreground: #161817;
+  --card: #ffffff;
+  --card-foreground: #161817;
+  --popover: #ffffff;
+  --popover-foreground: #161817;
+  --primary: #0f7a55;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f2;
+  --secondary-foreground: #161817;
+  --muted: #f1f2f2;
+  --muted-foreground: #5f6663;
+  --accent: #f1f2f2;
+  --accent-foreground: #161817;
+  --destructive: #c0312b;
+  --border: #e4e6e5;
+  --input: #d9dcdb;
+  --ring: #0f7a55;
+
+  /* Un solo tono, de menos a más. El último es el del acento. */
+  --nivel-0: #eceeed;
+  --nivel-1: #b5dccb;
+  --nivel-2: #5fb08f;
+  --nivel-3: #0f7a55;
+
+  --arriba: env(safe-area-inset-top, 0px);
+  --derecha: env(safe-area-inset-right, 0px);
+  --abajo: env(safe-area-inset-bottom, 0px);
+  --izquierda: env(safe-area-inset-left, 0px);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0c0d0d;
+  --foreground: #eceeed;
+  --card: #141616;
+  --card-foreground: #eceeed;
+  --popover: #1a1d1c;
+  --popover-foreground: #eceeed;
+  --primary: #34b27f;
+  --primary-foreground: #04150d;
+  --secondary: #1f2322;
+  --secondary-foreground: #eceeed;
+  --muted: #1f2322;
+  --muted-foreground: #98a19d;
+  --accent: #1f2322;
+  --accent-foreground: #eceeed;
+  --destructive: #ef6a63;
+  --border: #262a29;
+  --input: #323735;
+  --ring: #34b27f;
+
+  --nivel-0: #1f2322;
+  --nivel-1: #17493a;
+  --nivel-2: #23795a;
+  --nivel-3: #34b27f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

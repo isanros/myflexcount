@@ -1,0 +1,79 @@
+/* Pantalla del ejercicio. Se mira desde el suelo, a dos metros: el número manda. */
+.ejercicio {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: 0.5rem;
+  grid-template: 'escena' auto 'marcador' minmax(0, 1fr) 'controles' auto / minmax(0, 1fr);
+  padding: var(--arriba) var(--derecha) calc(var(--abajo) + 0.75rem) var(--izquierda);
+}
+
+/* El vídeo se ve entero, sin recortar: lo que hay en pantalla es lo que analiza el modelo. */
+.escena {
+  grid-area: escena;
+  position: relative;
+  height: min(58dvh, 133vw);
+  background: #000;
+  overflow: hidden;
+}
+.escena video,
+.escena canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.escena canvas {
+  pointer-events: none;
+}
+.escena.espejo video,
+.escena.espejo canvas {
+  transform: scaleX(-1);
+}
+
+.aviso {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.6rem 1rem;
+  background: #fbbf24;
+  color: #1f1600;
+  font-size: clamp(1.4rem, 6vmin, 2.75rem);
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.marcador {
+  grid-area: marcador;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.contador {
+  font-size: min(100cqh, 74cqw);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.contador.tres-cifras {
+  font-size: min(100cqh, 50cqw);
+}
+
+.controles {
+  grid-area: controles;
+  padding: 0 0.75rem;
+}
+
+@media (orientation: landscape) {
+  .ejercicio {
+    grid-template: 'escena marcador' minmax(0, 1fr) 'escena controles' auto / minmax(0, 1fr) minmax(16rem, 38%);
+    padding: var(--arriba) calc(var(--derecha) + 0.25rem) calc(var(--abajo) + 0.5rem) var(--izquierda);
+  }
+  .escena {
+    height: 100%;
+  }
+}
